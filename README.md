@@ -1,27 +1,17 @@
-# reinforce-vs-actor-critic
+# REINFORCE vs. actor-critic on CartPole
 
-Policy gradient methods learn the *choosing itself* instead of scoring
-actions with a value function and picking the best one. This repo implements
-the two canonical algorithms — **REINFORCE** (Monte Carlo policy gradient)
-and **one-step actor-critic** — entirely in numpy, with hand-written
-gradients and a self-contained CartPole environment, and puts their training
-curves side by side so the famous *variance difference* is visible in an
-actual plot rather than a formula.
+Train three policies in a self-contained CartPole environment and compare
+the reward curves. The NumPy implementation exposes the gradients and the
+signals that drive each update.
 
-Why it matters: RLHF, PPO, and GRPO — the machinery behind modern LLM
-post-training — are all built on exactly these moving parts: the
-log-derivative trick, baselines, advantage estimates, and the actor-critic
-split. Watching REINFORCE's returns whipsaw while the TD-advantage version
-climbs steadily is the variance-bias tradeoff those methods exist to manage
-(GAE interpolates between these two endpoints).
-
-Three configurations are trained and compared:
-
-1. **REINFORCE, no baseline** — unbiased, painfully high variance.
-2. **REINFORCE + baseline** — returns whitened per episode; same estimator,
-   much less variance, still unbiased.
-3. **Actor-critic** — a learned critic V(s) turns the update signal into the
-   TD error `r + γV(s′) − V(s)`: lower variance still, at the cost of bias.
+1. **REINFORCE.** Use the sampled return, which can vary sharply across
+   episodes.
+2. **REINFORCE with normalized returns.** Center and scale returns within
+   each episode. This changes the weighting of updates across episodes.
+3. **One-step actor-critic.** A learned value function supplies the
+   temporal-difference error $`\delta=r+\gamma V(s')-V(s)`$. For a terminal
+   state, the bootstrap value is zero. Bootstrapping can reduce variance
+   while introducing bias from imperfect value estimates.
 
 Everything runs on CPU in a couple of minutes. No gym, no torch, no GPU. The
 environment follows the classic CartPole-v1 definition (as in
@@ -40,23 +30,7 @@ implemented inline in ~60 lines.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph rollout [Rollout]
-        ENV[CartPole env] <-->|obs, reward / action| PI[PolicyNetwork π]
-    end
-    PI -->|"grad log π(a|s)"| UPD[Update rule]
-    ENV -->|rewards| SIG
-    subgraph SIG [Update signal]
-        G["REINFORCE: return-to-go G_t<br/>(optionally whitened)"]
-        TD["Actor-critic: TD error<br/>r + γV(s') − V(s)"]
-    end
-    V[ValueNetwork V] --> TD
-    TD -->|semi-gradient TD| V
-    SIG --> UPD
-    UPD -->|gradient ascent| PI
-    UPD --> CURVES[training_curves.png]
-```
+![REINFORCE vs. actor-critic on CartPole · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 

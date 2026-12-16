@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="682" height="653" viewBox="0 0 682 653" role="img" aria-labelledby="title description">
+  <title id="title">REINFORCE vs. actor-critic on CartPole · Architecture and data flow</title>
+  <desc id="description">CartPole env ↔ PolicyNetwork π (obs, reward / action). PolicyNetwork π → Update rule (grad log π(a|s)). CartPole env → Update signal (rewards). ValueNetwork V → Actor-critic: TD error r + γV(s') − V(s). Actor-critic: TD error r + γV(s') − V(s) → ValueNetwork V (semi-gradient TD). Update signal → Update rule. Update rule → PolicyNetwork π (gradient ascent). Update rule → training_curves.png.</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-bars" class="glyph"><path d="M7 5v36h36M15 32v-9m11 9V9m11 23V17" stroke-width="4"/></g>
+    <g id="i-doc" class="glyph"><path d="M10 4h19l9 9v31H10zM28 4v11h10M16 22h15M16 29h15M16 36h9"/></g>
+    <g id="i-graph" class="glyph"><path d="m12 13 13 11-14 12m14-12 11-15M25 24l12 11"/><circle cx="10" cy="11" r="6"/><circle cx="25" cy="24" r="6"/><circle cx="38" cy="8" r="5"/><circle cx="9" cy="38" r="5"/><circle cx="39" cy="37" r="6"/></g>
+    <g id="i-loop" class="glyph"><path d="M5 20a19 19 0 0 1 35-7l2 4m0-12v12H30m13 11a19 19 0 0 1-35 7l-2-4m0 12V31h12"/></g>
+    <g id="i-shield" class="glyph"><path d="M24 3 6 10v10q0 15 18 25 18-10 18-25V10zM15 23l6 6 12-13"/></g>
+    <g id="i-tune" class="glyph"><path d="M5 10h21m10 0h7M5 24h7m10 0h21M5 38h19m10 0h9"/><circle cx="31" cy="10" r="5"/><circle cx="17" cy="24" r="5"/><circle cx="29" cy="38" r="5"/></g>
+  </defs>
+  <rect x="1" y="1" width="680" height="651" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <rect class="panel" x="276" y="8" width="338" height="341.01" rx="17"/>
+    <rect class="panel" x="8" y="23.5" width="260" height="321.5" rx="17"/>
+    <g class="gray"><path d="M99.22,165.11 C93.79,173.55 89.03,182.68 86,192 80.78,208.06 80.1,214.18 86,230 87.95,235.23 90.58,240.3 93.63,245.14" class="edge-bg"/><path d="M99.22,165.11 C93.79,173.55 89.03,182.68 86,192 80.78,208.06 80.1,214.18 86,230 87.95,235.23 90.58,240.3 93.63,245.14" class="edge"/><polygon class="arrow" points="96.52,242.98 99.63,253.45 90.68,247.2"/><polygon class="arrow" points="96.12,163.26 104.98,156.9 102.02,167.4"/></g>
+    <g class="gray"><path d="M68.48,325.32 C38.53,344.3 14.21,369.36 33,395.01 50.59,419.02 78.53,433 107.07,441.05" class="edge-bg"/><path d="M68.48,325.32 C38.53,344.3 14.21,369.36 33,395.01 50.59,419.02 78.53,433 107.07,441.05" class="edge"/><polygon class="arrow" points="107.69,437.5 116.81,443.5 105.94,444.49"/></g>
+    <g class="gray"><path d="M206.17,154 C224.63,163.46 244.77,174.14 263.73,184.92" class="edge-bg"/><path d="M206.17,154 C224.63,163.46 244.77,174.14 263.73,184.92" class="edge"/><polygon class="arrow" points="265.48,181.76 272.59,190.03 261.87,188"/></g>
+    <g class="gray"><path d="M573.07,417.82 C579.92,411.13 585.95,403.5 590,395.01 597.26,379.76 599.52,370.96 590,357.01 582.97,346.7 574.03,338.02 563.96,330.72" class="edge-bg"/><path d="M573.07,417.82 C579.92,411.13 585.95,403.5 590,395.01 597.26,379.76 599.52,370.96 590,357.01 582.97,346.7 574.03,338.02 563.96,330.72" class="edge"/><polygon class="arrow" points="562.13,333.83 555.46,325.2 566.06,327.79"/></g>
+    <g class="gray"><path d="M412.65,329.2 C408.56,349.94 407.42,375.44 419,395.01 421.87,399.86 425.32,404.31 429.2,408.41" class="edge-bg"/><path d="M412.65,329.2 C408.56,349.94 407.42,375.44 419,395.01 421.87,399.86 425.32,404.31 429.2,408.41" class="edge"/><polygon class="arrow" points="431.49,405.62 436.71,415.2 426.65,410.96"/></g>
+    <g class="gray"><path d="M391.03,349 C379.39,365.5 365.13,382.43 349,395.01 337.8,403.73 325.07,411.29 311.95,417.77" class="edge-bg"/><path d="M391.03,349 C379.39,365.5 365.13,382.43 349,395.01 337.8,403.73 325.07,411.29 311.95,417.77" class="edge"/><polygon class="arrow" points="313.73,420.91 302.87,421.99 310.69,414.38"/></g>
+    <g class="gray"><path d="M201.15,417.62 C195.77,399.3 188.16,376.43 179,357.01 175.91,350.46 172.29,343.77 168.51,337.29" class="edge-bg"/><path d="M201.15,417.62 C195.77,399.3 188.16,376.43 179,357.01 175.91,350.46 172.29,343.77 168.51,337.29" class="edge"/><polygon class="arrow" points="165.46,339.22 163.16,328.55 171.61,335.46"/></g>
+    <g class="gray"><path d="M210,486.3 C210,496.44 210,507.78 210,518.66" class="edge-bg"/><path d="M210,486.3 C210,496.44 210,507.78 210,518.66" class="edge"/><polygon class="arrow" points="213.61,518.32 210,528.62 206.4,518.32"/></g>
+    <rect fill="var(--cluster)" x="92" y="27.5" width="92" height="34" rx="8"/><text x="138" y="50.1" class="head">Rollout</text>
+    <rect fill="var(--cluster)" x="372.5" y="12" width="145" height="34" rx="8"/><text x="445" y="34.6" class="head">Update signal</text>
+    <g class="ink"><rect class="node" x="45" y="85.5" width="186" height="68" rx="14"/><circle class="well" cx="76" cy="119.5" r="20"/><use xlink:href="#i-doc" transform="translate(62.8,106.3) scale(.55)"/><text x="159" y="125.5" class="main">CartPole env</text></g>
+    <g class="violet"><rect class="node" x="27.5" y="257" width="221" height="68" rx="14"/><circle class="well" cx="58.5" cy="291" r="20"/><use xlink:href="#i-shield" transform="translate(45.3,277.8) scale(.55)"/><text x="159" y="297" class="main">PolicyNetwork π</text></g>
+    <g class="violet"><rect class="node" x="121" y="418" width="178" height="68" rx="14"/><circle class="well" cx="152" cy="452" r="20"/><use xlink:href="#i-loop" transform="translate(138.8,438.8) scale(.55)"/><text x="231" y="458" class="main">Update rule</text></g>
+    <g class="ink"><rect class="node" x="296.5" y="70" width="297" height="99" rx="14"/><circle class="well" cx="327.5" cy="119.5" r="20"/><use xlink:href="#i-doc" transform="translate(314.3,106.3) scale(.55)"/><text x="466" y="102.5" class="main">REINFORCE: return-to-go</text><text x="466" y="125.5" class="main">G_t</text><text x="466" y="148.5" class="sub">(optionally whitened)</text></g>
+    <g class="green"><rect class="node" x="296" y="253" width="256" height="76" rx="14"/><circle class="well" cx="327" cy="291" r="20"/><use xlink:href="#i-bars" transform="translate(313.8,277.8) scale(.55)"/><text x="445" y="285.5" class="main">Actor-critic: TD error</text><text x="445" y="308.5" class="sub">r + γV(s') − V(s)</text></g>
+    <g class="blue"><rect class="node" x="412.5" y="418" width="217" height="68" rx="14"/><circle class="well" cx="443.5" cy="452" r="20"/><use xlink:href="#i-graph" transform="translate(430.3,438.8) scale(.55)"/><text x="542" y="458" class="main">ValueNetwork V</text></g>
+    <g class="violet"><rect class="node" x="87" y="533" width="246" height="68" rx="14"/><circle class="well" cx="118" cy="567" r="20"/><use xlink:href="#i-tune" transform="translate(104.8,553.8) scale(.55)"/><text x="231" y="573" class="main">training_curves.png</text></g>
+    <g class="gray"><rect class="pill" x="90" y="196" width="176" height="30" rx="10"/><text x="178" y="216.6" class="badge">obs, reward / action</text></g>
+    <g class="gray"><rect class="pill" x="37" y="361.01" width="136" height="30" rx="10"/><text x="105" y="381.61" class="badge">grad log π(a|s)</text></g>
+    <g class="gray"><rect class="pill" x="337.93" y="196" width="83" height="30" rx="10"/><text x="379.43" y="216.6" class="badge">rewards</text></g>
+    <g class="gray"><rect class="pill" x="423" y="361.01" width="157" height="30" rx="10"/><text x="501.5" y="381.61" class="badge">semi-gradient TD</text></g>
+    <g class="gray"><rect class="pill" x="197.97" y="361.01" width="141" height="30" rx="10"/><text x="268.47" y="381.61" class="badge">gradient ascent</text></g>
+  </g>
+</svg>
